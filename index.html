@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PubMed-søgning med resuméer</title>
+<meta name="description" content="En søgeapp til PubMed med færdige emnesøgninger inden for geriatri, palliation, tidlig palliation og polyfarmaci samt fri tekstsøgning. Brugeren vælger emne, periode og studietype, og hver artikel vises som et kort med et kort dansk resumé og kliniske pointer. Grøn og hvid, som en medicinæske. Litteratursøgning, evidensoversigt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#111917);--card:light-dark(#fff,#1a2422);--ink:light-dark(#1c2a28,#e6eeeb);--mute:light-dark(#5b6b68,#9fb1ac);--sage:light-dark(#dfe9e2,#22332f);--fjord:light-dark(#2e5e60,#8cc3b6);--on:light-dark(#fff,#0f1a18);--line:light-dark(#e3e8e4,#2a3936);--sh:light-dark(0 1px 2px rgba(28,42,40,.04),0 6px 24px rgba(28,42,40,.06),none)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Figtree",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--fjord);text-underline-offset:3px}
+.w{max-width:1100px;margin:0 auto}
+header{padding:40px 16px 8px}
+h1{font-weight:600;font-size:clamp(32px,5vw,48px);line-height:1.08;margin:0 0 10px;letter-spacing:-.02em}
+header p{margin:0;max-width:60ch;font-size:17px;color:var(--mute)}
+.box{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1100px;margin:24px auto 0;padding:0 16px}
+.panel{background:var(--card);border-radius:24px;padding:24px;box-shadow:var(--sh);border:1px solid var(--line)}
+.topics{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.topics button{font:inherit;font-weight:500;font-size:15px;min-height:44px;padding:8px 18px;border:0;background:var(--sage);color:var(--ink);border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.topics button:hover{filter:brightness(.97)}
+.topics button[aria-pressed=true]{background:var(--fjord);color:var(--on)}
+form{display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--mute)}
+input,select{font:inherit;font-size:16px;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+#q{width:100%}
+.grow{flex:1 1 260px}
+button.go{font:inherit;font-weight:600;font-size:16px;min-height:46px;padding:10px 26px;background:var(--fjord);color:var(--on);border:0;border-radius:999px;cursor:pointer}
+button.go.ghost{background:var(--sage);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--fjord);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:10px;min-height:46px;color:var(--ink)}
+.chk input{min-height:0;width:20px;height:20px;accent-color:var(--fjord)}
+.panel h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.qprev{font-size:13px;color:var(--mute);font-family:ui-monospace,monospace;overflow-wrap:anywhere;margin:0;background:var(--bg);border-radius:14px;padding:12px 14px;max-height:9em;overflow:auto}
+.keybox{margin-top:18px;background:var(--sage);border-radius:18px;padding:4px 16px}
+.keybox[open]{padding-bottom:16px}
+.status{margin:16px max(16px,calc((100% - 1068px)/2)) 0;background:var(--sage);border-radius:16px;padding:12px 18px}
+.status:empty{display:none}
+main{padding:24px 16px 56px}
+.list{display:grid;gap:16px}
+article{border-radius:24px;background:var(--card);box-shadow:var(--sh);border:1px solid var(--line);overflow:hidden}
+.top{padding:22px 24px 12px}
+.meta{font-size:13px;color:var(--mute);margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.tag{display:inline-block;background:var(--sage);color:var(--ink);font-weight:500;font-size:13px;padding:2px 10px;border-radius:999px}
+article h2{font-size:19px;line-height:1.3;margin:0 0 6px;font-weight:600}
+.au{font-size:14px;color:var(--mute);margin:0}
+.sum{margin:4px 16px 0;padding:16px 18px;background:var(--bg);border-radius:18px}
+.sum h3{font-size:13px;margin:0 0 6px;color:var(--fjord);font-weight:600}
+.sum p{margin:0 0 8px;max-width:75ch}
+.sum p:last-child{margin-bottom:0}
+.sum ul{margin:0;padding-left:20px;max-width:75ch}
+.wait{color:var(--mute);font-style:italic}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:14px 24px 20px}
+.acts a,.acts button{font:inherit;font-size:14px;font-weight:500;min-height:40px;display:inline-flex;align-items:center;padding:6px 16px;border:0;border-radius:999px;background:var(--sage);color:var(--ink);text-decoration:none;cursor:pointer}
+details{padding:0 24px}
+summary{cursor:pointer;font-size:14px;font-weight:600;padding:10px 0;min-height:40px;color:var(--fjord)}
+article details p{margin:0 0 8px;font-size:15px;max-width:75ch;white-space:pre-line;color:var(--mute)}
+.empty{background:var(--card);border-radius:24px;padding:28px;max-width:70ch;color:var(--mute);border:1px dashed var(--line)}
+.tabs{display:inline-flex;gap:4px;margin:0 0 18px;background:var(--sage);border-radius:999px;padding:4px}
+.tabs button{font:inherit;font-weight:500;min-height:40px;padding:6px 18px;border:0;border-radius:999px;background:none;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:var(--sh)}
+.more{margin-top:20px}
+small.note{display:block;color:var(--mute);font-size:13px;margin-top:28px;max-width:75ch}
+@media(min-width:900px){.box{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>Litteratur om geriatri, palliation og polyfarmaci</h1>
+<p>Vælg et emne eller skriv din egen søgning. Hver artikel vises med et kort resumé ud fra abstractet, på dansk hvis Claude er slået til.</p>
+</div></header>
+
+<div class="box">
+<section class="panel">
+<div class="topics" id="topics" role="group" aria-label="Emner"></div>
+<form id="f">
+<label for="q">Egne søgeord (valgfrit, lægges oven i emnet)
+<input id="q" type="search" placeholder="fx dementia, nursing home, heart failure" autocomplete="off"></label>
+<div class="row">
+<label>Periode<select id="yr"><option value="1">Sidste år</option><option value="2">Sidste 2 år</option><option value="5" selected>Sidste 5 år</option><option value="10">Sidste 10 år</option><option value="0">Alle år</option></select></label>
+<label>Studietype<select id="pt"><option value="">Alle</option><option value="rct">RCT</option><option value="sr">Systematisk review / metaanalyse</option><option value="rev">Review</option><option value="gl">Guideline</option><option value="cl">Kliniske studier</option></select></label>
+<label>Sortering<select id="so"><option value="rel">Relevans</option><option value="new">Nyeste</option></select></label>
+<label>Antal<select id="n"><option>10</option><option>20</option></select></label>
+<label class="chk"><input type="checkbox" id="old" checked> Kun ældre (65+)</label>
+<button class="go" type="submit">Søg</button>
+</div>
+</form>
+</section>
+<section class="panel">
+<h2>PubMed-søgestreng</h2>
+<p class="qprev" id="qprev"></p>
+<p style="margin:12px 0 0;font-size:14px"><a id="pmlink" href="https://pubmed.ncbi.nlm.nih.gov/">Åbn samme søgning på pubmed.gov</a></p>
+<details class="keybox"><summary>Danske resuméer med Claude</summary>
+<p id="keystate" style="font-size:14px;margin:0 0 8px"></p>
+<form id="keyform" class="row"><label class="grow">Anthropic API-nøgle<input id="key" type="password" autocomplete="off" placeholder="sk-ant-…"></label><button class="go" type="submit">Gem nøgle</button><button type="button" id="keyclear" class="go ghost">Fjern nøgle</button></form>
+<p style="font-size:13px;color:var(--mute);margin:8px 0 0">Nøglen oprettes på console.anthropic.com og gemmes kun i denne browser. Hvert resumé koster cirka 10 øre. Abstracts sendes til Anthropic for at blive opsummeret.</p>
+</details>
+</section>
+</div>
+
+<div class="status" id="status" role="status" aria-live="polite"></div>
+
+<main><div class="w">
+<div class="tabs" role="tablist"><button role="tab" id="t-res" aria-selected="true">Resultater</button><button role="tab" id="t-sav" aria-selected="false">Gemte (<span id="savn">0</span>)</button></div>
+<div id="list" class="list"><div class="empty">Vælg et emne ovenfor og tryk <b>Søg</b>.</div></div>
+<div class="more" id="more"></div>
+<small class="note">Artikeldata fra PubMed (National Library of Medicine), med DOI-link ved hver artikel. Danske resuméer er skrevet af Claude ud fra abstracts og kan indeholde fejl. Tjek altid den originale artikel før klinisk brug.</small>
+</div></main>
+
+<script>
+{
+const S = "PubMed";
+const OLD = '(aged[mh] OR "older adults"[tiab] OR "older people"[tiab] OR elderly[tiab] OR geriatric[tiab])';
+const PAL = '("palliative care"[mh] OR palliative[tiab] OR "terminal care"[mh] OR "end of life"[tiab] OR "hospice care"[mh])';
+const EARLY = '("early palliative care"[tiab] OR "early integrated palliative care"[tiab] OR "early integration of palliative care"[tiab] OR "early specialist palliative care"[tiab] OR "timely palliative care"[tiab] OR "early palliative"[tiab] OR "early referral to palliative care"[tiab])';
+const POLY = '(polypharmacy[mh] OR polypharmacy[tiab] OR deprescriptions[mh] OR deprescribing[tiab] OR "potentially inappropriate medication list"[mh] OR "inappropriate prescribing"[mh] OR "potentially inappropriate medications"[tiab] OR "medication review"[tiab])';
+const topics = [
+  {id:"early", name:"Tidlig palliation", q:EARLY},
+  {id:"gerpal", name:"Geriatri og palliation", q:PAL},
+  {id:"poly", name:"Polyfarmaci og deprescribing", q:POLY},
+  {id:"polypal", name:"Polyfarmaci i palliation", q:`${POLY} AND ${PAL}`},
+  {id:"ger", name:"Geriatri generelt", q:'(geriatrics[mh] OR "geriatric assessment"[mh] OR frailty[mh] OR frailty[tiab] OR "comprehensive geriatric assessment"[tiab])'},
+  {id:"none", name:"Kun egne søgeord", q:""}
+];
+const PT = {rct:'randomized controlled trial[pt]', sr:'(systematic review[pt] OR meta-analysis[pt])', rev:'review[pt]', gl:'(guideline[pt] OR practice guideline[pt])', cl:'(clinical trial[pt] OR randomized controlled trial[pt] OR observational study[pt])'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let topic = "early";
+try { topic = localStorage.getItem("pm-topic") || topic; } catch {}
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem("pm-saved") || "{}"); } catch {}
+let view = "res", results = [], shown = 0, pmids = [], runId = 0;
+const sums = {};
+
+function renderTopics(){
+  $("topics").innerHTML = topics.map(t => `<button type="button" data-t="${t.id}" aria-pressed="${t.id===topic}">${esc(t.name)}</button>`).join("");
+}
+function buildQuery(){
+  const t = topics.find(x => x.id === topic) || topics[0];
+  const parts = [];
+  if (t.q) parts.push(t.q);
+  const free = $("q").value.trim();
+  if (free) parts.push(`(${free})`);
+  if (!parts.length) return "";
+  if ($("old").checked && t.id !== "ger") parts.push(OLD);
+  const p = PT[$("pt").value]; if (p) parts.push(p);
+  return parts.join(" AND ");
+}
+function preview(){
+  const q = buildQuery();
+  $("qprev").textContent = q || "Skriv søgeord eller vælg et emne.";
+  const df = dateFrom(); const lq = df ? `(${q}) AND ("${df}"[dp] : "3000"[dp])` : q;
+  $("pmlink").href = "https://pubmed.ncbi.nlm.nih.gov/?term=" + encodeURIComponent(lq) + ($("so").value === "new" ? "&sort=date" : "");
+}
+function status(msg){ $("status").textContent = msg || ""; }
+
+/* --- PubMed via NCBI E-utilities --- */
+const EU = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/";
+async function eu(path, params){
+  const u = EU + path + "?" + new URLSearchParams({db:"pubmed", tool:"pubmed-soeg", ...params});
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(u);
+    if (r.status === 429) { await new Promise(res => setTimeout(res, 1200 * (i + 1))); continue; }
+    if (!r.ok) throw new Error("PubMed svarede med fejl " + r.status);
+    return r;
+  }
+  throw new Error("PubMed er travl lige nu. Prøv igen om lidt.");
+}
+const tx = (el, sel) => { const n = el.querySelector(sel); return n ? n.textContent.trim() : ""; };
+function parseArticles(xml){
+  const doc = new DOMParser().parseFromString(xml, "text/xml");
+  return [...doc.querySelectorAll("PubmedArticle")].map(p => {
+    const secs = [...p.querySelectorAll("Abstract > AbstractText")];
+    const abstract = secs.map(x => (x.getAttribute("Label") ? x.getAttribute("Label") + ": " : "") + x.textContent.trim()).join("\n\n");
+    const concl = secs.filter(x => /conclu|interpret|implication/i.test(x.getAttribute("Label") || x.getAttribute("NlmCategory") || "")).map(x => x.textContent.trim()).join(" ");
+    const au = [...p.querySelectorAll("AuthorList > Author")].map(x => [tx(x,"LastName"), tx(x,"Initials")].filter(Boolean).join(" ") || tx(x,"CollectiveName")).filter(Boolean);
+    const pd = p.querySelector("Journal PubDate");
+    const date = pd ? ([tx(pd,"Year"), tx(pd,"Month")].filter(Boolean).join(" ") || tx(pd,"MedlineDate")) : "";
+    const doiEl = p.querySelector('ArticleId[IdType="doi"]') || p.querySelector('ELocationID[EIdType="doi"]');
+    return {
+      pmid: tx(p, "MedlineCitation > PMID"), title: tx(p, "ArticleTitle"), abstract, concl,
+      journal: tx(p, "Journal > ISOAbbreviation") || tx(p, "Journal > Title"), date,
+      authors: au.length > 4 ? au.slice(0,3).join(", ") + " m.fl." : au.join(", "),
+      types: [...p.querySelectorAll("PublicationType")].map(x => x.textContent).filter(t => t !== "Journal Article").join(", "),
+      doi: doiEl ? doiEl.textContent.trim() : ""
+    };
+  });
+}
+function fallbackSum(a){
+  if (!a.abstract) return {state:"ok", kind:"plain", resume:"Artiklen har intet abstract i PubMed. Åbn artiklen for at læse mere.", pointer:[]};
+  let c = a.concl;
+  if (!c) { const sents = a.abstract.replace(/\n+/g, " ").match(/[^.!?]+[.!?]+/g) || [a.abstract]; c = sents.slice(-2).join(" ").trim(); }
+  return {state:"ok", kind:"plain", design:"Forfatternes konklusion", resume:c, pointer:[]};
+}
+/* --- summaries --- */
+let queue = [], active = 0;
+function summarize(a){
+  if (sums[a.pmid]) return;
+  sums[a.pmid] = {state:"wait"};
+  queue.push(a); pump();
+}
+function pump(){
+  while (active < 3 && queue.length) {
+    const a = queue.shift(); active++;
+    doSum(a).finally(() => { active--; pump(); });
+  }
+}
+let apiKey = "";
+try { apiKey = localStorage.getItem("pm-key") || ""; } catch {}
+async function doSum(a){
+  if (!apiKey || !a.abstract || a.abstract.length < 80) { sums[a.pmid] = fallbackSum(a); paint(a.pmid); return; }
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {"content-type":"application/json", "x-api-key": apiKey, "anthropic-version":"2026-10-21", "anthropic-dangerous-direct-browser-access":"true"},
+      body: JSON.stringify({model:"claude-opus-5-5", max_tokens:4000, output_config:{effort:"low"},
+        messages:[{role:"user", content:`Du er en klinisk erfaren læge, der skriver til danske kolleger inden for geriatri og palliation. Læs abstractet og svar KUN med et JSON-objekt uden anden tekst: {"design": kort betegnelse for studiedesign og population på dansk (fx "RCT, 240 ældre med KOL"), "resume": 2-3 sætninger på dansk med formål, metode og hovedfund inkl. vigtigste tal, "pointer": array med 1-3 korte kliniske pointer på dansk, "fokus": array med de af "geriatri","palliation","tidlig palliation","polyfarmaci" som artiklen reelt handler om}. Brug kun oplysninger fra abstractet, og find ikke på tal.\n\nTitel: ${a.title}\nTidsskrift: ${a.journal} ${a.date}\nAbstract:\n${a.abstract}`}]})
+    });
+    if (r.status === 401 || r.status === 403) { keyBad = true; throw new Error("key"); }
+    if (!r.ok) throw new Error("http " + r.status);
+    const m = await r.json();
+    if (m.stop_reason === "refusal") throw new Error("refusal");
+    const t = (m.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+    const v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+    sums[a.pmid] = {state:"ok", resume:String(v.resume || ""), pointer:Array.isArray(v.pointer) ? v.pointer.map(String) : [], design:String(v.design || ""), fokus:Array.isArray(v.fokus) ? v.fokus.map(String) : []};
+  } catch (e) {
+    const fb = fallbackSum(a);
+    sums[a.pmid] = {...fb, note: keyBad ? "API-nøglen blev afvist, så her er forfatternes konklusion i stedet." : "Claude-resuméet kunne ikke laves, så her er forfatternes konklusion i stedet."};
+  }
+  if (saved[a.pmid]) { saved[a.pmid].sum = sums[a.pmid]; store(); }
+  paint(a.pmid);
+}
+let keyBad = false;
+
+/* --- rendering --- */
+function sumHTML(a){
+  const s = (saved[a.pmid] && saved[a.pmid].sum && !sums[a.pmid]) ? saved[a.pmid].sum : sums[a.pmid];
+  if (!s || s.state === "wait") return `<div class="sum"><p class="wait">Claude skriver resumé…</p></div>`;
+  if (s.state === "none") return `<div class="sum"><p class="wait">Resuméer kræver, at du tillader Claude på siden. Abstractet ses nedenfor.</p></div>`;
+  if (s.state === "err") return `<div class="sum"><p class="wait">${esc(s.msg)}</p><button type="button" data-retry="${esc(a.pmid)}" class="go ghost">Prøv igen</button></div>`;
+  if (s.kind === "plain") return `<div class="sum">${s.note ? `<p class="wait">${esc(s.note)}</p>` : ""}${s.design ? `<h3>${esc(s.design)} (engelsk)</h3>` : ""}<p>${esc(s.resume)}</p></div>`;
+  return `<div class="sum">${s.design ? `<h3>${esc(s.design)}</h3>` : ""}<p>${esc(s.resume)}</p>${s.pointer && s.pointer.length ? `<ul>${s.pointer.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}</div>`;
+}
+function cardHTML(a){
+  const s = sums[a.pmid] || (saved[a.pmid] && saved[a.pmid].sum) || {};
+  const tags = (s.fokus || []).map(f => `<span class="tag">${esc(f)}</span>`).join(" ");
+  const url = "https://pubmed.ncbi.nlm.nih.gov/" + encodeURIComponent(a.pmid) + "/";
+  return `<article id="a-${esc(a.pmid)}">
+<div class="top"><p class="meta"><span>${esc(a.journal)}</span><span>${esc(a.date)}</span><span>PMID ${esc(a.pmid)}</span>${a.types ? `<span>${esc(a.types)}</span>` : ""}${tags}</p>
+<h2>${esc(a.title)}</h2><p class="au">${esc(a.authors)}</p></div>
+<div data-sum="${esc(a.pmid)}">${sumHTML(a)}</div>
+${a.abstract ? `<details><summary>Vis abstract</summary><p>${esc(a.abstract)}</p></details>` : ""}
+<div class="acts"><a href="${url}">Åbn i PubMed</a>${/^10\./.test(a.doi||"") ? `<a href="https://doi.org/${esc(a.doi)}">DOI: ${esc(a.doi)}</a>` : ""}<button type="button" data-save="${esc(a.pmid)}">${saved[a.pmid] ? "Fjern fra gemte" : "Gem"}</button><button type="button" data-copy="${esc(a.pmid)}">Kopiér reference</button></div>
+</article>`;
+}
+function paint(pmid){
+  const el = document.querySelector(`[data-sum="${CSS.escape(pmid)}"]`);
+  if (!el) return;
+  const a = results.find(x => x.pmid === pmid) || (saved[pmid] && saved[pmid].a);
+  if (!a) return;
+  el.closest("article").outerHTML = cardHTML(a);
+}
+function render(){
+  $("savn").textContent = Object.keys(saved).length;
+  $("t-res").setAttribute("aria-selected", view === "res");
+  $("t-sav").setAttribute("aria-selected", view === "sav");
+  if (view === "sav") {
+    const list = Object.values(saved).map(x => x.a);
+    $("list").innerHTML = list.length ? list.map(cardHTML).join("") : `<div class="empty">Du har ikke gemt nogen artikler endnu. Tryk <b>Gem</b> på en artikel.</div>`;
+    $("more").innerHTML = ""; return;
+  }
+  if (!results.length) return;
+  $("list").innerHTML = results.slice(0, shown).map(cardHTML).join("");
+  $("more").innerHTML = total > results.length ? `<button type="button" class="go" id="loadmore">Hent flere</button>` : "";
+}
+function store(){ try { localStorage.setItem("pm-saved", JSON.stringify(saved)); } catch {} }
+
+/* --- search --- */
+function errText(e){
+  const c = e && e.code;
+  if (c === "server_not_connected" || c === "server_not_found") return "PubMed-connectoren er ikke forbundet. Tilføj den under claude.ai › Indstillinger › Connectors, og prøv igen.";
+  if (c === "needs_reauth") return "PubMed-connectoren skal forbindes igen under claude.ai › Indstillinger › Connectors.";
+  if (c === "not_in_manifest" || c === "approval_required" || c === "consent_required") return "Siden fik ikke lov til at bruge PubMed. Tryk Søg igen og vælg Tillad.";
+  if (c === "blocked_by_policy") return "PubMed-søgning er ikke tilgængelig for din konto her.";
+  if (c === "server_unavailable") return "PubMed svarer ikke lige nu. Prøv igen om lidt.";
+  if (c === "response_too_large") return "Svaret var for stort. Vælg færre artikler.";
+  if (c === "held_export" && e.message) return e.message;
+  return "Søgningen mislykkedes" + (e && e.message ? ": " + e.message : ".");
+}
+let total = 0;
+function dateFrom(){ const y = +$("yr").value; if (!y) return ""; const d = new Date(); return `${d.getFullYear()-y}/${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}`; }
+async function search(){
+  const q = buildQuery();
+  if (!q) { status("Skriv søgeord eller vælg et emne."); return; }
+  const my = ++runId;
+  view = "res"; results = []; shown = 0; pmids = []; total = 0;
+  $("list").innerHTML = ""; $("more").innerHTML = "";
+  status("Søger i PubMed…");
+  try { await addBatch(my, q); } catch (e) { if (my === runId) status((e && e.message && !/fetch/i.test(e.message)) ? e.message : "Kunne ikke nå PubMed. Tjek internetforbindelsen og prøv igen."); }
+}
+let lastQ = "";
+async function addBatch(my, q){
+  if (q) lastQ = q; else q = lastQ;
+  const n = +$("n").value;
+  const p = {term: q, retmode:"json", retmax: n, retstart: results.length, sort: $("so").value === "new" ? "pub_date" : "relevance"};
+  const df = dateFrom(); if (df) Object.assign(p, {datetype:"pdat", mindate: df, maxdate:"3000"});
+  const sr = (await (await eu("esearch.fcgi", p)).json()).esearchresult || {};
+  if (my !== runId) return;
+  total = +sr.count || 0;
+  const ids = (sr.idlist || []).map(String);
+  if (!ids.length) { if (!results.length) { status(""); $("list").innerHTML = `<div class="empty">Ingen artikler fundet. Prøv en længere periode eller færre filtre.</div>`; } $("more").innerHTML = ""; return; }
+  pmids.push(...ids);
+  status(`Fandt ${total.toLocaleString("da-DK")} artikler. Henter detaljer…`);
+  const xml = await (await eu("efetch.fcgi", {id: ids.join(","), retmode:"xml"})).text();
+  if (my !== runId) return;
+  const order = new Map(ids.map((id, i) => [id, i]));
+  const arts = parseArticles(xml).filter(a => order.has(a.pmid)).sort((a, b) => order.get(a.pmid) - order.get(b.pmid));
+  results.push(...arts); shown = results.length;
+  status(apiKey ? "Claude skriver resuméer…" : "");
+  render();
+  arts.forEach(summarize);
+  const wait = setInterval(() => { if (my !== runId) return clearInterval(wait); if (!queue.length && !active) { clearInterval(wait); status(`Viser ${results.length} af ${total.toLocaleString("da-DK")} artikler fra PubMed.`); } }, 600);
+}
+/* --- events --- */
+$("topics").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (!b) return; topic = b.dataset.t; try { localStorage.setItem("pm-topic", topic); } catch {} renderTopics(); preview(); });
+$("f").addEventListener("submit", e => { e.preventDefault(); search(); });
+["q","yr","pt","so","old"].forEach(id => $(id).addEventListener("input", preview));
+$("t-res").addEventListener("click", () => { view = "res"; if (results.length) render(); else { render(); $("list").innerHTML = `<div class="empty">Vælg et emne og tryk <b>Søg</b>.</div>`; } });
+$("t-sav").addEventListener("click", () => { view = "sav"; render(); });
+document.addEventListener("click", async e => {
+  const t = e.target;
+  if (t.id === "loadmore") { t.disabled = true; t.textContent = "Henter…"; try { await addBatch(runId); } catch (er) { status(errText(er)); } return; }
+  const sv = t.closest && t.closest("[data-save]");
+  if (sv) { const id = sv.dataset.save; if (saved[id]) delete saved[id]; else { const a = results.find(x => x.pmid === id); if (a) saved[id] = {a, sum: sums[id] && sums[id].state === "ok" ? sums[id] : null}; } store(); render(); return; }
+  const cp = t.closest && t.closest("[data-copy]");
+  if (cp) { const id = cp.dataset.copy; const a = results.find(x => x.pmid === id) || (saved[id] && saved[id].a); if (!a) return;
+    const ref = `${a.authors}. ${a.title} ${a.journal}. ${a.date}. PMID: ${a.pmid}.${a.doi ? " doi:" + a.doi : ""}`;
+    try { await navigator.clipboard.writeText(ref); cp.textContent = "Kopieret"; } catch { cp.textContent = "Kunne ikke kopiere"; }
+    setTimeout(() => { cp.textContent = "Kopiér reference"; }, 1800); return; }
+  const rt = t.closest && t.closest("[data-retry]");
+  if (rt) { const id = rt.dataset.retry; const a = results.find(x => x.pmid === id) || (saved[id] && saved[id].a); delete sums[id]; if (a) { summarize(a); paint(id); } }
+});
+
+renderTopics(); preview(); render();
+function keyUI(){
+  $("keystate").textContent = apiKey ? "Claude-resuméer er slået til (nøglen gemmes kun i denne browser)." : "Uden nøgle vises forfatternes egen konklusion fra abstractet.";
+  $("keyclear").hidden = !apiKey;
+}
+$("keyform").addEventListener("submit", e => { e.preventDefault(); const v = $("key").value.trim(); if (!v) return; apiKey = v; keyBad = false; try { localStorage.setItem("pm-key", v); } catch {} $("key").value = ""; keyUI(); for (const k in sums) delete sums[k]; if (results.length) { render(); results.forEach(summarize); } });
+$("keyclear").addEventListener("click", () => { apiKey = ""; try { localStorage.removeItem("pm-key"); } catch {} keyUI(); });
+keyUI();
+}
+</script>
+</body>
+</html>
